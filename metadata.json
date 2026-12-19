@@ -1,0 +1,6 @@
+{
+  "name": "VitalPulse",
+  "description": "Lifestyle & health log for exercises, Bluetooth smartwatch heart rate, clinic appointments with reminders, medication schedules, blood pressure, and BMI tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

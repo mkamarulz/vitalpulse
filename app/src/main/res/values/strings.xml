@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">VitalPulse</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_care">Care</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="welcome_title">Your daily health companion</string>
+    <string name="welcome_subtitle">Track workouts, smartwatch heart rate, clinic appointments, medications, blood pressure, and BMI in one calm space.</string>
+    <string name="error_network_generic">Something went wrong while syncing your data.</string>
+    <string name="channel_appointments_name">Clinic Appointments</string>
+    <string name="channel_appointments_desc">Reminders for upcoming clinic visits and check-ups</string>
+    <string name="channel_medications_name">Medication Reminders</string>
+    <string name="channel_medications_desc">Scheduled daily reminders to log your medication</string>
+    <string name="ble_permission_needed">Bluetooth permission is required to scan and connect to your smartwatch.</string>
+    <string name="ble_unavailable">Bluetooth Low Energy is unavailable on this device. You can still log heart rate readings manually.</string>
+    <string name="ble_disabled">Turn on Bluetooth to connect to a heart rate smartwatch.</string>
+    <string name="notification_permission_needed">Allow notifications to receive clinic appointment and medication reminders.</string>
+</resources>

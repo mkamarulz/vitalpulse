@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Personal biometric profile including height, weight, and fitness preferences for BMI calculation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "Private user email address." },
+        "heightCm": { "type": "number", "description": "Height in centimeters (50 to 260)." },
+        "weightKg": { "type": "number", "description": "Current weight in kilograms (20 to 350)." },
+        "targetWeightKg": { "type": "number", "description": "Optional target weight in kilograms." },
+        "birthYear": { "type": "integer", "description": "Optional birth year (1900 to 2026)." },
+        "activityLevel": { "type": "string", "enum": ["SEDENTARY", "LIGHT", "MODERATE", "ACTIVE", "ATHLETE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "heightCm", "weightKg", "activityLevel", "createdAt", "updatedAt"]
+    },
+    "ExerciseLog": {
+      "title": "Exercise Log",
+      "description": "Logged workout session such as walking, cycling, or gym training.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["WALKING", "CYCLING", "GYM", "RUNNING", "SWIMMING", "YOGA", "OTHER"] },
+        "title": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "distanceKm": { "type": "number" },
+        "caloriesBurned": { "type": "integer" },
+        "avgHeartRate": { "type": "integer" },
+        "maxHeartRate": { "type": "integer" },
+        "notes": { "type": "string" },
+        "performedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "durationMinutes", "performedAtMillis", "createdAt", "updatedAt"]
+    },
+    "HeartRateReading": {
+      "title": "Heart Rate Reading",
+      "description": "Heart rate measurement captured from Bluetooth LE smartwatch or manual input.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bpm": { "type": "integer" },
+        "source": { "type": "string", "enum": ["BLE_WATCH", "MANUAL"] },
+        "context": { "type": "string", "enum": ["RESTING", "WORKOUT", "POST_EXERCISE", "GENERAL"] },
+        "deviceName": { "type": "string" },
+        "notes": { "type": "string" },
+        "recordedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bpm", "source", "context", "recordedAtMillis", "createdAt", "updatedAt"]
+    },
+    "ClinicAppointment": {
+      "title": "Clinic Appointment",
+      "description": "Upcoming or past clinic visit with optional local reminder notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "clinicName": { "type": "string" },
+        "doctorName": { "type": "string" },
+        "location": { "type": "string" },
+        "notes": { "type": "string" },
+        "appointmentAtMillis": { "type": "integer" },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderMinutesBefore": { "type": "integer" },
+        "status": { "type": "string", "enum": ["UPCOMING", "COMPLETED", "CANCELLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "clinicName", "appointmentAtMillis", "reminderEnabled", "reminderMinutesBefore", "status", "createdAt", "updatedAt"]
+    },
+    "Medication": {
+      "title": "Medication",
+      "description": "Medication prescription or supplement schedule with specific daily time and reminder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "dosage": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["DAILY", "TWICE_DAILY", "WEEKLY", "AS_NEEDED"] },
+        "scheduledTimeMinutes": { "type": "integer" },
+        "scheduledTimeLabel": { "type": "string" },
+        "notes": { "type": "string" },
+        "active": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "dosage", "frequency", "scheduledTimeMinutes", "scheduledTimeLabel", "active", "reminderEnabled", "createdAt", "updatedAt"]
+    },
+    "MedicationLog": {
+      "title": "Medication Log",
+      "description": "Record of taking or skipping a medication at a specific time.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "medicationId": { "type": "string" },
+        "medicationName": { "type": "string" },
+        "dosage": { "type": "string" },
+        "status": { "type": "string", "enum": ["TAKEN", "SKIPPED"] },
+        "scheduledTimeLabel": { "type": "string" },
+        "takenAtMillis": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medicationId", "medicationName", "dosage", "status", "scheduledTimeLabel", "takenAtMillis", "createdAt", "updatedAt"]
+    },
+    "BloodPressureReading": {
+      "title": "Blood Pressure Reading",
+      "description": "Systolic/diastolic blood pressure and optional pulse reading.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "systolic": { "type": "integer" },
+        "diastolic": { "type": "integer" },
+        "pulse": { "type": "integer" },
+        "arm": { "type": "string", "enum": ["LEFT", "RIGHT"] },
+        "notes": { "type": "string" },
+        "recordedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "systolic", "diastolic", "recordedAtMillis", "createdAt", "updatedAt"]
+    },
+    "WeightLog": {
+      "title": "Weight Log",
+      "description": "Historical weight and BMI snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weightKg": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "bmi": { "type": "number" },
+        "recordedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "weightKg", "heightCm", "bmi", "recordedAtMillis", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user biometric profile and BMI data."
+    },
+    "/users/{userId}/exercises/{exerciseId}": {
+      "schema": { "$ref": "#/entities/ExerciseLog" },
+      "description": "Exercise log entries scoped to owner."
+    },
+    "/users/{userId}/heart_rate_readings/{readingId}": {
+      "schema": { "$ref": "#/entities/HeartRateReading" },
+      "description": "Smartwatch BLE and manual heart rate readings scoped to owner."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/ClinicAppointment" },
+      "description": "Clinic appointments and reminder settings scoped to owner."
+    },
+    "/users/{userId}/medications/{medicationId}": {
+      "schema": { "$ref": "#/entities/Medication" },
+      "description": "Medication list and daily schedule scoped to owner."
+    },
+    "/users/{userId}/medication_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MedicationLog" },
+      "description": "Medication intake logs with exact timestamps scoped to owner."
+    },
+    "/users/{userId}/blood_pressure/{readingId}": {
+      "schema": { "$ref": "#/entities/BloodPressureReading" },
+      "description": "Blood pressure readings scoped to owner."
+    },
+    "/users/{userId}/weight_logs/{logId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "Weight and BMI history scoped to owner."
+    }
+  }
+}
