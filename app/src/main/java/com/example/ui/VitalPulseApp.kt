@@ -60,6 +60,8 @@ import com.example.R
 import com.example.ble.HeartRateBleManager
 import com.example.data.VitalPulseRepository
 import com.example.data.model.MedicationLogStatus
+import com.example.data.model.UiState
+import com.example.location.GpsWorkoutTracker
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.performSignOut
 import com.example.ui.screens.ActivityScreen
@@ -129,6 +131,7 @@ private fun AuthenticatedVitalPulseShell(
                 VitalPulseViewModel(
                     repository = VitalPulseRepository(db),
                     bleManager = HeartRateBleManager(app),
+                    gpsTracker = GpsWorkoutTracker(app),
                     appContext = app,
                     currentUserId = currentUserId,
                     userDisplayName = userDisplayName,
@@ -147,6 +150,7 @@ private fun AuthenticatedVitalPulseShell(
     val bloodPressureState by viewModel.bloodPressureState.collectAsStateWithLifecycle()
     val weightLogsState by viewModel.weightLogsState.collectAsStateWithLifecycle()
     val bleState by viewModel.bleState.collectAsStateWithLifecycle()
+    val gpsState by viewModel.gpsState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
@@ -254,8 +258,9 @@ private fun AuthenticatedVitalPulseShell(
                                 medicationLogsState = medicationLogsState,
                                 bloodPressureState = bloodPressureState,
                                 liveWatchBpm = bleState.currentBpm,
-                                onOpenActivityTab = { activitySubTab = 0; selectedTab = VitalTab.ACTIVITY },
-                                onOpenHeartRateTab = { activitySubTab = 1; selectedTab = VitalTab.ACTIVITY },
+                                onOpenLiveGpsTab = { activitySubTab = 0; selectedTab = VitalTab.ACTIVITY },
+                                onOpenActivityTab = { activitySubTab = 1; selectedTab = VitalTab.ACTIVITY },
+                                onOpenHeartRateTab = { activitySubTab = 2; selectedTab = VitalTab.ACTIVITY },
                                 onOpenClinicTab = { careSubTab = 0; selectedTab = VitalTab.CARE },
                                 onOpenMedsTab = { careSubTab = 1; selectedTab = VitalTab.CARE },
                                 onOpenBpTab = { careSubTab = 2; selectedTab = VitalTab.CARE },
@@ -271,6 +276,17 @@ private fun AuthenticatedVitalPulseShell(
                                 exercisesState = exercisesState,
                                 heartRateState = heartRateState,
                                 bleState = bleState,
+                                gpsState = gpsState,
+                                userWeightKg = (profileState as? UiState.Success)?.data?.weightKg ?: 70.0,
+                                requiredLocationPermissions = viewModel.requiredLocationPermissions(),
+                                hasLocationPermission = viewModel::hasLocationPermission,
+                                onRefreshGps = viewModel::refreshGpsStatus,
+                                onSelectGpsExerciseType = viewModel::selectGpsExerciseType,
+                                onStartGps = viewModel::startGpsWorkout,
+                                onPauseGps = viewModel::pauseGpsWorkout,
+                                onResumeGps = viewModel::resumeGpsWorkout,
+                                onDiscardGps = viewModel::discardGpsWorkout,
+                                onFinishAndSaveGps = viewModel::finishAndSaveGpsWorkout,
                                 requiredBlePermissions = viewModel.requiredBlePermissions(),
                                 hasBlePermissions = viewModel::hasBlePermissions,
                                 onRefreshBle = viewModel::refreshBleAvailability,

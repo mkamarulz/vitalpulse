@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -95,6 +96,7 @@ fun DashboardScreen(
     medicationLogsState: UiState<List<MedicationLog>>,
     bloodPressureState: UiState<List<BloodPressureReading>>,
     liveWatchBpm: Int?,
+    onOpenLiveGpsTab: () -> Unit,
     onOpenActivityTab: () -> Unit,
     onOpenHeartRateTab: () -> Unit,
     onOpenClinicTab: () -> Unit,
@@ -212,6 +214,9 @@ fun DashboardScreen(
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item {
+                    QuickActionTile("Live GPS", Icons.Rounded.Map, onOpenLiveGpsTab, "quick_live_gps")
+                }
                 item {
                     QuickActionTile("Log Workout", Icons.AutoMirrored.Rounded.DirectionsRun, onOpenActivityTab, "quick_log_workout")
                 }

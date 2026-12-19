@@ -170,6 +170,71 @@ object HealthMetrics {
         val m = clamped % 60
         return "%02d:%02d".format(h, m)
     }
+
+    fun formatElapsedSeconds(totalSeconds: Long): String {
+        val s = totalSeconds.coerceAtLeast(0L)
+        val h = s / 3600L
+        val m = (s % 3600L) / 60L
+        val sec = s % 60L
+        return if (h > 0L) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+    }
+
+    fun formatPace(secPerKm: Long?): String {
+        if (secPerKm == null || secPerKm <= 0L || secPerKm > 3600L) return "--:--"
+        val m = secPerKm / 60L
+        val s = secPerKm % 60L
+        return "%d:%02d".format(m, s)
+    }
+
+    fun estimateWorkoutCalories(type: ExerciseType, durationSeconds: Long, weightKg: Double): Long {
+        val met = when (type) {
+            ExerciseType.WALKING -> 3.8
+            ExerciseType.RUNNING -> 9.8
+            ExerciseType.CYCLING -> 7.5
+            ExerciseType.GYM -> 5.5
+            ExerciseType.SWIMMING -> 8.0
+            ExerciseType.YOGA -> 2.8
+            ExerciseType.OTHER -> 4.5
+        }
+        val hours = durationSeconds.coerceAtLeast(0L) / 3600.0
+        return (met * weightKg.coerceIn(30.0, 250.0) * hours).roundToInt().toLong()
+    }
+}
+
+data class TrackPoint(
+    val latitude: Double,
+    val longitude: Double,
+)
+
+object RouteCodec {
+    private const val MAX_POINTS = 400
+    private const val MAX_CHARS = 15_000
+
+    fun encode(points: List<TrackPoint>): String? {
+        if (points.isEmpty()) return null
+        val sampled = if (points.size <= MAX_POINTS) {
+            points
+        } else {
+            val step = (points.size - 1).toDouble() / (MAX_POINTS - 1)
+            List(MAX_POINTS) { i -> points[(i * step).roundToInt().coerceIn(0, points.lastIndex)] }
+        }
+        val encoded = sampled.joinToString(";") { pt ->
+            "%.5f,%.5f".format(java.util.Locale.US, pt.latitude, pt.longitude)
+        }
+        return if (encoded.length <= MAX_CHARS) encoded else encoded.take(MAX_CHARS).substringBeforeLast(';')
+    }
+
+    fun decode(raw: String?): List<TrackPoint> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split(';').mapNotNull { token ->
+            val parts = token.split(',')
+            if (parts.size != 2) return@mapNotNull null
+            val lat = parts[0].toDoubleOrNull() ?: return@mapNotNull null
+            val lng = parts[1].toDoubleOrNull() ?: return@mapNotNull null
+            if (lat !in -90.0..90.0 || lng !in -180.0..180.0) return@mapNotNull null
+            TrackPoint(lat, lng)
+        }
+    }
 }
 
 @Keep
@@ -200,6 +265,8 @@ data class ExerciseLog(
     val caloriesBurned: Long? = null,
     val avgHeartRate: Long? = null,
     val maxHeartRate: Long? = null,
+    val avgPaceSecPerKm: Long? = null,
+    val routePolyline: String? = null,
     val notes: String? = null,
     val performedAtMillis: Long = 0L,
     @ServerTimestamp val createdAt: Timestamp? = null,

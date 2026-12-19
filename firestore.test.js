@@ -138,6 +138,8 @@ test("Exercise logs, heart rate readings, and blood pressure respect schema and 
       caloriesBurned: 380,
       avgHeartRate: 138,
       maxHeartRate: 162,
+      avgPaceSecPerKm: 190,
+      routePolyline: "3.13900,101.68690;3.14010,101.68750;3.14120,101.68810",
       notes: "Felt strong on climbs",
       performedAtMillis: Date.now() - 3600000,
       createdAt: now,

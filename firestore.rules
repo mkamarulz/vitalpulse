@@ -59,6 +59,8 @@ service cloud.firestore {
         (!('caloriesBurned' in data) || (data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 20000)) &&
         (!('avgHeartRate' in data) || (data.avgHeartRate is int && data.avgHeartRate >= 30 && data.avgHeartRate <= 250)) &&
         (!('maxHeartRate' in data) || (data.maxHeartRate is int && data.maxHeartRate >= 30 && data.maxHeartRate <= 260)) &&
+        (!('avgPaceSecPerKm' in data) || (data.avgPaceSecPerKm is int && data.avgPaceSecPerKm >= 0 && data.avgPaceSecPerKm <= 36000)) &&
+        isValidOptionalString(data, 'routePolyline', 15000) &&
         isValidOptionalString(data, 'notes', 1000) &&
         data.performedAtMillis is int && data.performedAtMillis > 0 &&
         isValidServerTs(data.createdAt) &&
@@ -169,7 +171,7 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
           isValidId(exerciseId) &&
           incoming().keys().hasAll(['userId', 'type', 'title', 'durationMinutes', 'performedAtMillis', 'createdAt', 'updatedAt']) &&
-          incoming().keys().hasOnly(['userId', 'type', 'title', 'durationMinutes', 'distanceKm', 'caloriesBurned', 'avgHeartRate', 'maxHeartRate', 'notes', 'performedAtMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'type', 'title', 'durationMinutes', 'distanceKm', 'caloriesBurned', 'avgHeartRate', 'maxHeartRate', 'avgPaceSecPerKm', 'routePolyline', 'notes', 'performedAtMillis', 'createdAt', 'updatedAt']) &&
           isValidExerciseLog(incoming(), userId);
 
         allow update: if isOwner(userId) &&
@@ -177,7 +179,7 @@ service cloud.firestore {
           isValidExerciseLog(incoming(), userId) &&
           incoming().userId == existing().userId &&
           incoming().createdAt == existing().createdAt &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'durationMinutes', 'distanceKm', 'caloriesBurned', 'avgHeartRate', 'maxHeartRate', 'notes', 'performedAtMillis', 'updatedAt']);
+          incoming().diff(existing()).affectedKeys().hasOnly(['type', 'title', 'durationMinutes', 'distanceKm', 'caloriesBurned', 'avgHeartRate', 'maxHeartRate', 'avgPaceSecPerKm', 'routePolyline', 'notes', 'performedAtMillis', 'updatedAt']);
       }
 
       match /heart_rate_readings/{readingId} {

@@ -209,6 +209,8 @@ class VitalPulseRepository(
         maxHeartRate: Long?,
         notes: String?,
         performedAtMillis: Long,
+        avgPaceSecPerKm: Long? = null,
+        routePolyline: String? = null,
     ): Result<Unit> {
         var path = "users/${auth.currentUser?.uid ?: "unauthenticated"}/exercises"
         return try {
@@ -219,6 +221,8 @@ class VitalPulseRepository(
             if (caloriesBurned != null) require(caloriesBurned in 0L..20000L) { "Calories must be 0–20000." }
             if (avgHeartRate != null) require(avgHeartRate in 30L..250L) { "Avg HR must be 30–250 bpm." }
             if (maxHeartRate != null) require(maxHeartRate in 30L..260L) { "Max HR must be 30–260 bpm." }
+            if (avgPaceSecPerKm != null) require(avgPaceSecPerKm in 0L..36000L) { "Invalid pace value." }
+            if (routePolyline != null) require(routePolyline.length <= 15000) { "Route data is too large." }
 
             val col = userDoc(uid).collection("exercises")
             val docRef = if (existingId.isNullOrBlank()) col.document() else col.document(existingId)
@@ -232,6 +236,8 @@ class VitalPulseRepository(
                 "caloriesBurned" to caloriesBurned,
                 "avgHeartRate" to avgHeartRate,
                 "maxHeartRate" to maxHeartRate,
+                "avgPaceSecPerKm" to avgPaceSecPerKm,
+                "routePolyline" to routePolyline?.takeIf { it.isNotBlank() && it.length <= 15000 },
                 "notes" to notes?.trim()?.takeIf { it.isNotEmpty() && it.length <= 1000 },
                 "performedAtMillis" to performedAtMillis.coerceAtLeast(1L),
                 "updatedAt" to FieldValue.serverTimestamp(),

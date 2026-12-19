@@ -22,9 +22,12 @@ import com.example.data.model.Medication
 import com.example.data.model.MedicationFrequency
 import com.example.data.model.MedicationLog
 import com.example.data.model.MedicationLogStatus
+import com.example.data.model.RouteCodec
 import com.example.data.model.UiState
 import com.example.data.model.UserProfile
 import com.example.data.model.WeightLog
+import com.example.location.GpsWorkoutState
+import com.example.location.GpsWorkoutTracker
 import com.example.notifications.ReminderScheduler
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -41,6 +44,7 @@ import kotlinx.coroutines.launch
 class VitalPulseViewModel(
     private val repository: VitalPulseRepository,
     private val bleManager: HeartRateBleManager,
+    private val gpsTracker: GpsWorkoutTracker,
     private val appContext: Context,
     val currentUserId: String,
     val userDisplayName: String,
@@ -92,10 +96,59 @@ class VitalPulseViewModel(
         repository.observeWeightLogs(currentUserId).toUiStateFlow("weight logs")
 
     val bleState: StateFlow<BleHeartRateUiState> = bleManager.state
+    val gpsState: StateFlow<GpsWorkoutState> = gpsTracker.state
 
     init {
         ReminderScheduler.ensureChannels(appContext)
         bleManager.refreshAvailability()
+        gpsTracker.refreshStatus()
+        viewModelScope.launch {
+            bleManager.state.collect { ble ->
+                gpsTracker.recordHeartRateSample(ble.currentBpm)
+            }
+        }
+    }
+
+    // --- GPS WORKOUT TRACKING ---
+    fun requiredLocationPermissions(): Array<String> = gpsTracker.requiredPermissions()
+    fun hasLocationPermission(): Boolean = gpsTracker.hasLocationPermission()
+    fun refreshGpsStatus() = gpsTracker.refreshStatus()
+    fun selectGpsExerciseType(type: ExerciseType) = gpsTracker.selectExerciseType(type)
+    fun startGpsWorkout() = gpsTracker.startWorkout()
+    fun pauseGpsWorkout() = gpsTracker.pauseWorkout()
+    fun resumeGpsWorkout() = gpsTracker.resumeWorkout()
+    fun discardGpsWorkout() = gpsTracker.discardWorkout()
+
+    fun finishAndSaveGpsWorkout() {
+        val currentWeight = (profileState.value as? UiState.Success)?.data?.weightKg ?: 70.0
+        val estimatedCal = gpsTracker.estimateCalories(currentWeight)
+        val snapshot = gpsTracker.finishAndReset()
+        val durationMin = (snapshot.elapsedSeconds / 60L).coerceAtLeast(1L)
+        val distKm = ((snapshot.distanceKm * 100.0).toLong() / 100.0).takeIf { it > 0.0 }
+        val encodedRoute = RouteCodec.encode(snapshot.routePoints)
+        val routeNote = buildString {
+            append("Tracked via live GPS & OpenStreetMap")
+            if (snapshot.routePoints.isNotEmpty()) {
+                append(" (${snapshot.routePoints.size} points)")
+            }
+        }
+        viewModelScope.launch {
+            val result = repository.saveExercise(
+                existingId = null,
+                type = snapshot.exerciseType,
+                title = "GPS ${snapshot.exerciseType.label}",
+                durationMinutes = durationMin,
+                distanceKm = distKm,
+                caloriesBurned = estimatedCal.takeIf { it > 0L },
+                avgHeartRate = snapshot.avgHeartRate,
+                maxHeartRate = snapshot.maxHeartRate,
+                avgPaceSecPerKm = snapshot.avgPaceSecPerKm?.coerceIn(0L, 36000L),
+                routePolyline = encodedRoute,
+                notes = routeNote,
+                performedAtMillis = snapshot.startedAtMillis.takeIf { it > 0L } ?: System.currentTimeMillis(),
+            )
+            emitResult(result, "GPS workout saved (${distKm ?: 0.0} km)")
+        }
     }
 
     // --- BLE ACTIONS ---
@@ -459,6 +512,7 @@ class VitalPulseViewModel(
     override fun onCleared() {
         super.onCleared()
         bleManager.release()
+        gpsTracker.release()
     }
 
     private companion object {

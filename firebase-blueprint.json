@@ -31,6 +31,8 @@
         "caloriesBurned": { "type": "integer" },
         "avgHeartRate": { "type": "integer" },
         "maxHeartRate": { "type": "integer" },
+        "avgPaceSecPerKm": { "type": "integer", "description": "Average pace in seconds per kilometer." },
+        "routePolyline": { "type": "string", "description": "Compact semicolon-delimited lat,lng GPS track points (max 15000 chars)." },
         "notes": { "type": "string" },
         "performedAtMillis": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },

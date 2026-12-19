@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.BluetoothSearching
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -81,8 +82,10 @@ import com.example.data.model.HeartRateContext
 import com.example.data.model.HeartRateReading
 import com.example.data.model.HeartRateSource
 import com.example.data.model.UiState
+import com.example.location.GpsWorkoutState
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ErrorStateBanner
+import com.example.ui.components.ExerciseRoutePreviewDialog
 import com.example.ui.components.HeartRateWaveChart
 import com.example.ui.components.LoadingStateBox
 import com.example.ui.components.SectionHeader
@@ -107,6 +110,17 @@ fun ActivityScreen(
     exercisesState: UiState<List<ExerciseLog>>,
     heartRateState: UiState<List<HeartRateReading>>,
     bleState: BleHeartRateUiState,
+    gpsState: GpsWorkoutState,
+    userWeightKg: Double,
+    requiredLocationPermissions: Array<String>,
+    hasLocationPermission: () -> Boolean,
+    onRefreshGps: () -> Unit,
+    onSelectGpsExerciseType: (ExerciseType) -> Unit,
+    onStartGps: () -> Unit,
+    onPauseGps: () -> Unit,
+    onResumeGps: () -> Unit,
+    onDiscardGps: () -> Unit,
+    onFinishAndSaveGps: () -> Unit,
     requiredBlePermissions: Array<String>,
     hasBlePermissions: () -> Boolean,
     onRefreshBle: () -> Unit,
@@ -133,6 +147,7 @@ fun ActivityScreen(
     var selectedTab by remember(initialSubTab) { mutableStateOf(initialSubTab) }
     var showExerciseDialog by remember { mutableStateOf(false) }
     var editingExercise by remember { mutableStateOf<ExerciseLog?>(null) }
+    var previewRouteExercise by remember { mutableStateOf<ExerciseLog?>(null) }
     var showManualHrDialog by remember { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf<ExerciseType?>(null) }
 
@@ -150,7 +165,7 @@ fun ActivityScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        // Sub-tab switcher: Exercises | Smartwatch HR
+        // Sub-tab switcher: Live GPS | Exercises | Watch HR
         SingleChoiceSegmentedButtonRow(
             modifier = Modifier
                 .fillMaxWidth()
@@ -162,11 +177,10 @@ fun ActivityScreen(
                     selectedTab = 0
                     onSubTabChanged(0)
                 },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                icon = { Icon(Icons.AutoMirrored.Rounded.DirectionsRun, null, modifier = Modifier.size(18.dp)) },
-                modifier = Modifier.testTag("activity_tab_exercises"),
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
+                modifier = Modifier.testTag("activity_tab_live_gps"),
             ) {
-                Text("Exercises")
+                Text("Live GPS", maxLines = 1)
             }
             SegmentedButton(
                 selected = selectedTab == 1,
@@ -174,16 +188,44 @@ fun ActivityScreen(
                     selectedTab = 1
                     onSubTabChanged(1)
                 },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                icon = { Icon(Icons.Rounded.Bluetooth, null, modifier = Modifier.size(18.dp)) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
+                modifier = Modifier.testTag("activity_tab_exercises"),
+            ) {
+                Text("Log", maxLines = 1)
+            }
+            SegmentedButton(
+                selected = selectedTab == 2,
+                onClick = {
+                    selectedTab = 2
+                    onSubTabChanged(2)
+                },
+                shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
                 modifier = Modifier.testTag("activity_tab_heart_rate"),
             ) {
-                Text("Smartwatch HR")
+                Text("Watch HR", maxLines = 1)
             }
         }
 
-        if (selectedTab == 0) {
-            ExercisesTabContent(
+        when (selectedTab) {
+            0 -> LiveGpsWorkoutTabContent(
+                gpsState = gpsState,
+                userWeightKg = userWeightKg,
+                liveWatchBpm = bleState.currentBpm,
+                requiredLocationPermissions = requiredLocationPermissions,
+                hasLocationPermission = hasLocationPermission,
+                onRefreshGps = onRefreshGps,
+                onSelectExerciseType = onSelectGpsExerciseType,
+                onStart = onStartGps,
+                onPause = onPauseGps,
+                onResume = onResumeGps,
+                onDiscard = onDiscardGps,
+                onFinishAndSave = {
+                    onFinishAndSaveGps()
+                    selectedTab = 1
+                    onSubTabChanged(1)
+                },
+            )
+            1 -> ExercisesTabContent(
                 exercisesState = exercisesState,
                 selectedFilter = selectedFilter,
                 onSelectFilter = { selectedFilter = it },
@@ -195,10 +237,12 @@ fun ActivityScreen(
                     editingExercise = ex
                     showExerciseDialog = true
                 },
+                onViewRouteClick = { ex ->
+                    previewRouteExercise = ex
+                },
                 onDeleteClick = onDeleteExercise,
             )
-        } else {
-            HeartRateWatchTabContent(
+            else -> HeartRateWatchTabContent(
                 bleState = bleState,
                 heartRateState = heartRateState,
                 onScanClick = {
@@ -218,6 +262,13 @@ fun ActivityScreen(
                 onDeleteReading = onDeleteHeartRate,
             )
         }
+    }
+
+    previewRouteExercise?.let { ex ->
+        ExerciseRoutePreviewDialog(
+            exercise = ex,
+            onDismiss = { previewRouteExercise = null },
+        )
     }
 
     if (showExerciseDialog) {
@@ -251,6 +302,7 @@ private fun ExercisesTabContent(
     onSelectFilter: (ExerciseType?) -> Unit,
     onAddClick: () -> Unit,
     onEditClick: (ExerciseLog) -> Unit,
+    onViewRouteClick: (ExerciseLog) -> Unit,
     onDeleteClick: (String) -> Unit,
 ) {
     LazyColumn(
@@ -359,6 +411,7 @@ private fun ExercisesTabContent(
                         ExerciseCard(
                             exercise = ex,
                             onEdit = { onEditClick(ex) },
+                            onViewRoute = { onViewRouteClick(ex) },
                             onDelete = { onDeleteClick(ex.id) },
                         )
                     }
@@ -373,16 +426,18 @@ private fun ExercisesTabContent(
 private fun ExerciseCard(
     exercise: ExerciseLog,
     onEdit: () -> Unit,
+    onViewRoute: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val type = ExerciseType.fromRaw(exercise.type)
+    val hasRoute = !exercise.routePolyline.isNullOrBlank()
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         tonalElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onEdit),
+            .clickable(onClick = if (hasRoute) onViewRoute else onEdit),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -409,6 +464,11 @@ private fun ExerciseCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (hasRoute) {
+                    IconButton(onClick = onViewRoute) {
+                        Icon(Icons.Rounded.Map, "View GPS route map", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    }
+                }
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Rounded.Edit, "Edit exercise", modifier = Modifier.size(20.dp))
                 }
@@ -425,13 +485,16 @@ private fun ExerciseCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusBadge("${exercise.durationMinutes} min", MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.onSurface)
                 exercise.distanceKm?.let {
-                    StatusBadge("${String.format(Locale.getDefault(), "%.1f", it)} km", IndigoContainer, OnIndigoContainer)
+                    StatusBadge("${String.format(Locale.getDefault(), "%.2f", it)} km", IndigoContainer, OnIndigoContainer)
                 }
-                exercise.caloriesBurned?.let {
-                    StatusBadge("$it kcal", AmberContainer, OnAmberContainer)
+                exercise.avgPaceSecPerKm?.takeIf { it > 0L }?.let {
+                    StatusBadge("${HealthMetrics.formatPace(it)}/km", EmeraldContainer, OnEmeraldContainer)
                 }
                 exercise.avgHeartRate?.let {
                     StatusBadge("Avg $it bpm", CoralContainer, OnCoralContainer)
+                }
+                if (hasRoute) {
+                    StatusBadge("GPS", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
                 }
             }
             exercise.notes?.takeIf { it.isNotBlank() }?.let { note ->
